@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="{{ 'fr' if is_fr else 'ar' }}" dir="{{ 'ltr' if is_fr else 'rtl' }}">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TShoot - {{ 'Tableau de bord' if is_fr else 'لوحة تحكم المحل' }}</title>
+    <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/{{ 'css/bootstrap.min.css' if is_fr else 'css/bootstrap.rtl.min.css' }}">
+</head>
+
+<body class="bg-light">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="{{ url_for('shop.dashboard') }}">🛠️ TShoot | {{ shop.shop_name }}</a>
+            <div class="d-flex flex-wrap gap-2 align-items-center">
+                <a href="{{ url_for('shop.set_lang', lang='ar', next=request.path) }}"
+                    class="btn btn-sm {{ 'btn-light' if not is_fr else 'btn-outline-light' }}">AR</a>
+                <a href="{{ url_for('shop.set_lang', lang='fr', next=request.path) }}"
+                    class="btn btn-sm {{ 'btn-light' if is_fr else 'btn-outline-light' }}">FR</a>
+                <a href="{{ url_for('labels.print_accessory_labels', lang=lang) }}"
+                    class="btn btn-warning btn-sm text-dark fw-bold">
+                    🏷️ {{ 'Étiquettes' if is_fr else 'طباعة الملصقات' }}
+                </a>
+                <a href="{{ url_for('shop.logout') }}" class="btn btn-outline-light btn-sm">
+                    {{ 'Déconnexion' if is_fr else 'تسجيل الخروج' }}
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+        <div class="alert alert-{{ category }} py-2">{{ message }}</div>
+        {% endfor %}
+        {% endwith %}
+
+        <div class="card shadow-sm p-4 border-0 rounded-4 mb-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+                <div>
+                    <h4 class="fw-bold mb-2">{{ 'Bienvenue,' if is_fr else 'مرحباً،' }} {{ shop.owner_name }} 👋</h4>
+                    <p class="text-muted mb-1">{{ 'Boutique :' if is_fr else 'اسم المحل:' }} <strong>{{ shop.shop_name
+                            }}</strong></p>
+                    <p class="text-muted mb-1">{{ 'Téléphone :' if is_fr else 'رقم الهاتف:' }} <strong dir="ltr">{{
+                            shop.phone }}</strong></p>
+                    <p class="text-muted mb-0">
+                        {{ 'Abonnement :' if is_fr else 'حالة الاشتراك:' }}
+                        {% if shop.is_paid %}
+                        <span class="badge bg-success">{{ 'Actif' if is_fr else 'مدفوع / فعال' }}</span>
+                        {% elif subscription_active %}
+                        <span class="badge bg-warning text-dark">{{ 'Essai' if is_fr else 'فترة تجريبية' }}</span>
+                        {% else %}
+                        <span class="badge bg-danger">{{ 'Expiré' if is_fr else 'منتهي' }}</span>
+                        {% endif %}
+                    </p>
+                </div>
+
+                <form action="{{ url_for('shop.update_currency') }}" method="POST"
+                    class="d-flex align-items-center gap-2">
+                    <label class="form-label mb-0 fw-bold small">{{ 'Devise :' if is_fr else 'العملة:' }}</label>
+                    <select name="currency" class="form-select form-select-sm" style="width: 120px;">
+                        <option value="د.ل" {{ 'selected' if shop.currency=='د.ل' else '' }}>د.ل</option>
+                        <option value="FCFA" {{ 'selected' if shop.currency=='FCFA' else '' }}>FCFA</option>
+                    </select>
+                    <button type="submit" class="btn btn-sm btn-dark">{{ 'Appliquer' if is_fr else 'تحديث' }}</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card shadow-sm p-4 border-0 rounded-4 mb-4">
+            <h5 class="fw-bold mb-3">➕ {{ 'Nouveau ticket de réparation' if is_fr else 'إضافة تذكرة صيانة جديدة' }}</h5>
+            <form action="{{ url_for('shop.add_ticket') }}" method="POST">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label">{{ 'Client' if is_fr else 'اسم العميل' }}</label>
+                        <input type="text" name="customer_name" class="form-control" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">{{ 'Téléphone' if is_fr else 'رقم هاتف العميل' }}</label>
+                        <input type="text" name="customer_phone" class="form-control" dir="ltr" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">{{ 'Modèle' if is_fr else 'موديل الجهاز' }}</label>
+                        <input type="text" name="device_model" class="form-control" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">{{ 'Panne' if is_fr else 'العطل / المشكلة' }}</label>
+                        <input type="text" name="issue_description" class="form-control" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">{{ 'Coût estimé' if is_fr else 'تكلفة الصيانة' }} ({{ shop.currency or
+                            'د.ل' }})</label>
+                        <input type="number" step="0.01" name="cost" class="form-control" value="0.00">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">{{ 'Statut' if is_fr else 'حالة الجهاز' }}</label>
+                        <select name="status" class="form-select">
+                            <option value="pending">{{ 'En attente' if is_fr else 'قيد الفحص' }}</option>
+                            <option value="in_progress">{{ 'En réparation' if is_fr else 'قيد الصيانة' }}</option>
+                            <option value="waiting_parts">{{ 'En attente de pièce' if is_fr else 'بانتظار قطعة' }}
+                            </option>
+                            <option value="ready">{{ 'Prêt' if is_fr else 'تم الإصلاح' }}</option>
+                            <option value="delivered">{{ 'Livré' if is_fr else 'تم الاستلام' }}</option>
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-dark w-100">{{ 'Enregistrer le ticket' if is_fr else 'حفظ
+                            وإضافة التذكرة' }}</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <div class="card shadow-sm p-4 border-0 rounded-4 mb-4">
+            <label for="searchInput" class="form-label fw-bold">🔍 {{ 'Recherche rapide' if is_fr else 'بحث سريع في
+                التذاكر' }}</label>
+            <input type="text" id="searchInput" class="form-control"
+                placeholder="{{ 'Client, téléphone ou modèle...' if is_fr else 'ابحث باسم العميل، رقم الهاتف، أو موديل الجهاز...' }}">
+        </div>
+
+        <div class="card shadow-sm p-4 border-0 rounded-4">
+            <h5 class="fw-bold mb-3">📋 {{ 'Tickets enregistrés' if is_fr else 'تذاكر الصيانة المسجلة' }}</h5>
+            <div class="table-responsive">
+                <table class="table table-striped align-middle" id="ticketsTable">
+                    <thead>
+                        <tr>
+                            <th>{{ 'N°' if is_fr else 'رقم التذكرة' }}</th>
+                            <th>{{ 'Client' if is_fr else 'اسم العميل' }}</th>
+                            <th>{{ 'Téléphone' if is_fr else 'هاتف العميل' }}</th>
+                            <th>{{ 'Modèle' if is_fr else 'الجهاز' }}</th>
+                            <th>{{ 'Panne' if is_fr else 'العطل' }}</th>
+                            <th>{{ 'Coût' if is_fr else 'التكلفة' }}</th>
+                            <th>{{ 'Statut' if is_fr else 'الحالة' }}</th>
+                            <th>{{ 'Actions' if is_fr else 'إجراءات' }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if tickets %}
+                        {% for ticket in tickets %}
+                        <tr>
+                            <td>#{{ ticket.id }}</td>
+                            <td>{{ ticket.customer_name }}</td>
+                            <td dir="ltr">{{ ticket.customer_phone }}</td>
+                            <td>{{ ticket.device_model }}</td>
+                            <td>{{ ticket.issue_description }}</td>
+                            <td dir="ltr">{{ ticket.cost }} {{ shop.currency or 'د.ل' }}</td>
+                            <td><span class="badge bg-secondary">{{ ticket.status }}</span></td>
+                            <td>
+                                <a href="{{ url_for('shop.print_ticket', ticket_id=ticket.id, lang=lang) }}"
+                                    target="_blank" class="btn btn-outline-dark btn-sm">
+                                    🖨️ {{ 'Reçu' if is_fr else 'إيصال' }}
+                                </a>
+                                <form action="{{ url_for('shop.delete_ticket', ticket_id=ticket.id) }}" method="POST"
+                                    class="d-inline delete-ticket-form"
+                                    data-confirm="{{ 'Confirmer la suppression ?' if is_fr else 'هل أنت متأكد من حذف هذه التذكرة؟' }}">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">
+                                        🗑️ {{ 'Supprimer' if is_fr else 'حذف' }}
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                        {% else %}
+                        <tr id="noTicketsRow">
+                            <td colspan="8" class="text-center text-muted py-4">
+                                {{ 'Aucun ticket enregistré.' if is_fr else 'لا توجد تذاكر صيانة مسجلة حتى الآن' }}
+                            </td>
+                        </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('searchInput').addEventListener('keyup', function () {
+            const filter = this.value.toLowerCase();
+            document.querySelectorAll('#ticketsTable tbody tr').forEach(row => {
+                if (row.id === 'noTicketsRow') return;
+                row.style.display = row.textContent.toLowerCase().includes(filter) ? '' : 'none';
+            });
+        });
+
+        document.querySelectorAll('.delete-ticket-form').forEach(form => {
+            form.addEventListener('submit', function (e) {
+                const msg = this.getAttribute('data-confirm') || '';
+                if (!confirm(msg)) e.preventDefault();
+            });
+        });
+    </script>
+</body>
+
+</html>
