@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="{{ 'fr' if lang == 'fr' else 'ar' }}" dir="{{ 'ltr' if lang == 'fr' else 'rtl' }}">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ 'Reçu de dépôt réparation #' ~ ticket.id if lang == 'fr' else 'إيصال استلام صيانة #' ~ ticket.id }}
+    </title>
+    <style>
+        @page {
+            size: 80mm auto;
+            margin: 0;
+        }
+
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            background: #f4f4f4;
+            color: #000;
+            font-family: Arial, Tahoma, sans-serif;
+        }
+
+        .actions {
+            max-width: 80mm;
+            margin: 10px auto;
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+        }
+
+        .actions button,
+        .actions a {
+            padding: 7px 12px;
+            border-radius: 6px;
+            border: 1px solid #222;
+            background: #fff;
+            color: #000;
+            text-decoration: none;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        .actions .print-btn {
+            background: #1a7f37;
+            color: #fff;
+            border-color: #1a7f37;
+        }
+
+        .receipt-80mm {
+            width: 72mm;
+            max-width: 72mm;
+            margin: 0 auto 16px;
+            padding: 2.5mm 1.5mm;
+            box-sizing: border-box;
+            background: #fff;
+            font-size: 9.2pt;
+            line-height: 1.32;
+        }
+
+        .brand {
+            text-align: center;
+            font-size: 12pt;
+            font-weight: 900;
+            letter-spacing: 0.8px;
+        }
+
+        .sub-title {
+            text-align: center;
+            font-size: 8.5pt;
+            font-weight: 700;
+            margin-top: 2px;
+        }
+
+        .meta {
+            text-align: center;
+            font-size: 8pt;
+            color: #333;
+            margin-top: 3px;
+        }
+
+        .divider {
+            border-top: 1px dashed #000;
+            margin: 6px 0;
+        }
+
+        .row {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 6px;
+            margin: 3px 0;
+        }
+
+        .label {
+            color: #222;
+            font-size: 8.5pt;
+        }
+
+        .value {
+            font-weight: 700;
+            text-align: end;
+            word-break: break-word;
+        }
+
+        .money {
+            white-space: nowrap;
+            font-weight: 900;
+            font-size: 9.8pt;
+        }
+
+        .notes {
+            margin-top: 4px;
+            font-size: 8.3pt;
+            word-break: break-word;
+        }
+
+        .terms {
+            font-size: 7.8pt;
+            color: #222;
+            text-align: center;
+            line-height: 1.3;
+        }
+
+        @media print {
+            @page {
+                size: 80mm auto;
+                margin: 0;
+            }
+
+            html,
+            body {
+                width: 80mm !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: #fff !important;
+            }
+
+            .actions,
+            .no-print {
+                display: none !important;
+            }
+
+            .receipt-80mm {
+                width: 72mm !important;
+                max-width: 72mm !important;
+                margin: 0 !important;
+                padding: 1.5mm 1mm !important;
+                height: auto !important;
+                overflow: visible !important;
+                page-break-after: auto !important;
+                break-after: auto !important;
+            }
+
+            .receipt-80mm * {
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="actions no-print">
+        <button type="button" class="print-btn" onclick="window.print()">
+            {{ 'Imprimer' if lang == 'fr' else 'طباعة' }}
+        </button>
+        <a href="{{ url_for('shop.dashboard') }}">
+            {{ 'Retour' if lang == 'fr' else 'العودة' }}
+        </a>
+    </div>
+
+    <div class="receipt-80mm">
+        <div class="brand">NEOFIABLE</div>
+        <div class="sub-title">
+            {{ 'Reçu de dépôt réparation #' ~ ticket.id if lang == 'fr' else 'إيصال استلام صيانة #' ~ ticket.id }}
+        </div>
+        <div class="meta">
+            {{ ticket.created_at or '' }}
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="row">
+            <span class="label">{{ 'Client' if lang == 'fr' else 'العميل' }}:</span>
+            <span class="value">{{ ticket.customer_name or '-' }}</span>
+        </div>
+
+        <div class="row">
+            <span class="label">{{ 'Téléphone' if lang == 'fr' else 'الهاتف' }}:</span>
+            <span class="value">{{ ticket.phone or '-' }}</span>
+        </div>
+
+        <div class="row">
+            <span class="label">{{ 'Appareil' if lang == 'fr' else 'الجهاز' }}:</span>
+            <span class="value">{{ ticket.device or '-' }}</span>
+        </div>
+
+        <div class="row">
+            <span class="label">{{ 'Panne' if lang == 'fr' else 'العطل' }}:</span>
+            <span class="value">{{ ticket.issue or '-' }}</span>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="row">
+            <span class="label">{{ 'Coût estimé' if lang == 'fr' else 'التكلفة التقديرية' }}:</span>
+            <span class="money">
+                {% set cost_val = (ticket.estimated_cost or 0)|float %}
+                {{ cost_val|int if cost_val == (cost_val|int) else cost_val }} FCFA
+            </span>
+        </div>
+
+        {% if ticket.notes %}
+        <div class="notes">
+            <strong>{{ 'Notes' if lang == 'fr' else 'ملاحظات' }}:</strong> {{ ticket.notes }}
+        </div>
+        {% endif %}
+
+        <div class="divider"></div>
+
+        <div class="terms">
+            {{ 'Conditions: Appareil remis sur présentation du reçu ; sauvegardez vos données.' if lang == 'fr' else
+            'الشروط: يُسلَّم الجهاز عند إبراز الإيصال؛ يُرجى حفظ بياناتك.' }}
+        </div>
+    </div>
+</body>
+
+</html>
