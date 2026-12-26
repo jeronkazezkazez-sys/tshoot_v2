@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}" dir="{{ 'ltr' if lang == 'fr' else 'rtl' }}">
+
+<head>
+    <meta charset="UTF-8">
+    <title>NeoFiable - Labels 40x30mm</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 12px;
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            background: #f2f3f5;
+        }
+
+        .no-print {
+            background: #fff;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 10px 12px;
+            margin-bottom: 12px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .no-print input,
+        .no-print select,
+        .no-print button,
+        .no-print a {
+            padding: 6px 10px;
+            font-size: 13px;
+            border: 1px solid #bbb;
+            border-radius: 6px;
+            background: #fff;
+            color: #111;
+            text-decoration: none;
+        }
+
+        .btn-primary {
+            background: #111 !important;
+            color: #fff !important;
+            border-color: #111 !important;
+        }
+
+        .btn-add {
+            background: #0d6efd !important;
+            color: #fff !important;
+            border-color: #0d6efd !important;
+        }
+
+        .btn-clear {
+            background: #dc3545 !important;
+            color: #fff !important;
+            border-color: #dc3545 !important;
+        }
+
+        .sheet {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+        }
+
+        .acc-label {
+            width: 40mm;
+            height: 30mm;
+            background: #fff;
+            padding: 1.5mm;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            border: 1px dashed #777;
+            overflow: hidden;
+        }
+
+        .acc-price {
+            font-size: 12.5pt;
+            font-weight: 900;
+            line-height: 1.05;
+            color: #000;
+            direction: ltr;
+            unicode-bidi: isolate;
+        }
+
+        .acc-name {
+            font-size: 7.2pt;
+            font-weight: 700;
+            line-height: 1.15;
+            max-height: 7.2mm;
+            overflow: hidden;
+            color: #000;
+        }
+
+        .acc-bottom {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1.5mm;
+        }
+
+        .acc-sku {
+            font-size: 6.2pt;
+            font-weight: 700;
+            color: #000;
+            direction: ltr;
+            unicode-bidi: isolate;
+        }
+
+        .acc-qr {
+            width: 11.5mm;
+            height: 11.5mm;
+            background: #fff;
+            padding: 0.5mm;
+        }
+
+        .acc-qr img,
+        .acc-qr canvas {
+            width: 100% !important;
+            height: 100% !important;
+            display: block;
+        }
+
+        @media print {
+            @page {
+                size: 40mm 30mm;
+                margin: 0;
+            }
+
+            body {
+                padding: 0;
+                background: #fff;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+
+            .sheet {
+                display: block;
+                gap: 0;
+            }
+
+            .acc-label {
+                border: none;
+                margin: 0;
+                page-break-after: always;
+                break-after: page;
+            }
+
+            .acc-label:last-child {
+                page-break-after: auto;
+                break-after: auto;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <form method="get" class="no-print">
+        <input type="text" name="sku" value="{{ sku_filter or '' }}" placeholder="SKU مثل ACC-001">
+        <input type="number" name="copies" min="1" value="{{ copies_override or 1 }}" style="width:65px;">
+        <input type="hidden" name="lang" value="{{ lang }}">
+        <button type="submit">عرض من Excel</button>
+        <a
+            href="?lang={{ 'ar' if lang == 'fr' else 'fr' }}{% if sku_filter %}&sku={{ sku_filter }}{% endif %}{% if copies_override %}&copies={{ copies_override }}{% endif %}">
+            {{ 'AR' if lang == 'fr' else 'FR' }}
+        </a>
+    </form>
+
+    <div class="no-print" id="batchBar">
+        <select id="batchPreset">
+            <option value="">-- اختر منتجاً جاهزاً --</option>
+            <option value="ACC-001|كابل شحن USB-C|Câble USB-C|2500">كابل USB-C (2500)</option>
+            <option value="SCR-001|شاشة هاتف OLED|Écran OLED|18000">شاشة OLED (18000)</option>
+            <option value="BAT-001|بطارية أصلية|Batterie Origine|8500">بطارية أصلية (8500)</option>
+            <option value="CHG-001|شاحن سريع 25W|Chargeur 25W|5000">شاحن سريع 25W (5000)</option>
+            <option value="AUD-001|سماعة أذن|Écouteurs|3500">سماعة أذن (3500)</option>
+        </select>
+        <input type="text" id="bSku" placeholder="SKU" style="width:95px;">
+        <input type="text" id="bName" placeholder="اسم المنتج" style="width:150px;">
+        <input type="number" id="bPrice" placeholder="السعر FCFA" style="width:105px;">
+        <input type="number" id="bCopies" value="1" min="1" style="width:60px;">
+        <button type="button" class="btn-add" onclick="addToBatch()">+ أضف للدفعة</button>
+        <button type="button" class="btn-clear" onclick="clearBatch()">تفريغ</button>
+        <button type="button" class="btn-primary" onclick="window.print()">
+            🖨️ طباعة (<span id="printCount">{{ labels|length }}</span>)
+        </button>
+    </div>
+
+    <div class="sheet" id="labelSheet">
+        {% for item in labels %}
+        {% set title = item.label_name or (item.name_fr if lang == 'fr' else item.name_ar) or item.sku %}
+        <div class="acc-label">
+            <div class="acc-price">{{ item.price_fcfa }} FCFA</div>
+            <div class="acc-name">{{ title }}</div>
+            <div class="acc-bottom">
+                <span class="acc-sku">{{ item.sku }}</span>
+                <div class="acc-qr" data-qr="{{ item.qr_value }}"></div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+    <script>
+        const BATCH_KEY = "neofiable_batch_v1";
+        const LANG = "{{ lang }}";
+        const sheet = document.getElementById("labelSheet");
+        const initialHTML = sheet.innerHTML;
+        const initialCount = Number("{{ labels|length }}") || 0;
+
+        function renderQRs(container) {
+            if (typeof QRCode === "undefined") return;
+            container.querySelectorAll(".acc-qr").forEach((el) => {
+                el.innerHTML = "";
+                const text = el.getAttribute("data-qr") || "";
+                if (!text) return;
+                new QRCode(el, {
+                    text: text, width: 140, height: 140,
+                    colorDark: "#000000", colorLight: "#ffffff",
+                    correctLevel: QRCode.CorrectLevel.H
+                });
+            });
+        }
+        function getBatch() {
+            try { return JSON.parse(localStorage.getItem(BATCH_KEY) || "[]"); }
+            catch (e) { return []; }
+        }
+        function saveBatch(list) {
+            localStorage.setItem(BATCH_KEY, JSON.stringify(list));
+            renderBatch();
+        }
+        document.getElementById("batchPreset").addEventListener("change", (e) => {
+            if (!e.target.value) return;
+            const parts = e.target.value.split("|");
+            document.getElementById("bSku").value = parts[0] || "";
+            document.getElementById("bName").value = (LANG === "fr") ? (parts[2] || "") : (parts[1] || "");
+            document.getElementById("bPrice").value = parts[3] || "";
+        });
+        function addToBatch() {
+            const sku = (document.getElementById("bSku").value || "").trim() || "ACC-GEN";
+            const name = (document.getElementById("bName").value || "").trim() || sku;
+            const price = (document.getElementById("bPrice").value || "0").trim();
+            const copies = Math.max(1, parseInt(document.getElementById("bCopies").value || "1", 10));
+            const list = getBatch();
+            for (let i = 0; i < copies; i++) list.push({ sku, name, price, qr: "ACC:" + sku });
+            saveBatch(list);
+        }
+        function clearBatch() {
+            localStorage.removeItem(BATCH_KEY);
+            sheet.innerHTML = initialHTML;
+            document.getElementById("printCount").textContent = initialCount;
+            renderQRs(sheet);
+        }
+        function renderBatch() {
+            const list = getBatch();
+            if (!list.length) {
+                sheet.innerHTML = initialHTML;
+                document.getElementById("printCount").textContent = initialCount;
+                renderQRs(sheet);
+                return;
+            }
+            sheet.innerHTML = "";
+            list.forEach((item) => {
+                const card = document.createElement("div");
+                card.className = "acc-label";
+                card.innerHTML =
+                    '<div class="acc-price">' + item.price + ' FCFA</div>' +
+                    '<div class="acc-name">' + item.name + '</div>' +
+                    '<div class="acc-bottom">' +
+                    '<span class="acc-sku">' + item.sku + '</span>' +
+                    '<div class="acc-qr" data-qr="' + item.qr + '"></div>' +
+                    '</div>';
+                sheet.appendChild(card);
+            });
+            document.getElementById("printCount").textContent = list.length;
+            renderQRs(sheet);
+        }
+        document.addEventListener("DOMContentLoaded", renderBatch);
+    </script>
+</body>
+
+</html>

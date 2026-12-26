@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="{{ receipt.lang }}" dir="{{ receipt.dir }}">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ receipt.title }} #{{ ticket.id }}</title>
+    <style>
+        body {
+            font-family: Arial, Tahoma, sans-serif;
+            margin: 0;
+            padding: 16px;
+            background: #f5f5f5;
+            color: #111;
+        }
+
+        .receipt {
+            max-width: 340px;
+            margin: 0 auto;
+            background: #fff;
+            padding: 18px;
+            border: 1px dashed #333;
+        }
+
+        h2 {
+            margin: 0 0 4px;
+            font-size: 18px;
+            text-align: center;
+        }
+
+        .meta,
+        .row {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 13px;
+            margin: 6px 0;
+        }
+
+        hr {
+            border: 0;
+            border-top: 1px dashed #999;
+            margin: 12px 0;
+        }
+
+        .notes {
+            font-size: 12px;
+            color: #444;
+            line-height: 1.5;
+            margin-top: 10px;
+        }
+
+        .actions {
+            text-align: center;
+            margin-top: 16px;
+        }
+
+        button {
+            padding: 8px 16px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        @media print {
+            body {
+                background: #fff;
+                padding: 0;
+            }
+
+            .receipt {
+                border: none;
+                max-width: 100%;
+            }
+
+            .actions {
+                display: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="receipt">
+        <h2>{{ shop.shop_name }}</h2>
+        <div class="meta">
+            <span>{{ receipt.ticket_no }}: #{{ ticket.id }}</span>
+            <span>{{ receipt.date }}: {{ ticket.created_at.strftime('%Y-%m-%d %H:%M') }}</span>
+        </div>
+        <div class="row">
+            <span>{{ receipt.phone_shop }}:</span>
+            <span dir="ltr">{{ shop.phone }}</span>
+        </div>
+        <hr>
+        <div class="row">
+            <span>{{ receipt.customer_name }}:</span>
+            <strong>{{ ticket.customer_name }}</strong>
+        </div>
+        <div class="row">
+            <span>{{ receipt.customer_phone }}:</span>
+            <span dir="ltr">{{ ticket.customer_phone }}</span>
+        </div>
+        <div class="row">
+            <span>{{ receipt.device_model }}:</span>
+            <span>{{ ticket.device_model }}</span>
+        </div>
+        <div class="row">
+            <span>{{ receipt.issue }}:</span>
+            <span>{{ ticket.issue_description }}</span>
+        </div>
+        <div class="row">
+            <span>{{ receipt.status }}:</span>
+            <strong>{{ status_label }}</strong>
+        </div>
+        <div class="row">
+            <span>{{ receipt.est_cost }}:</span>
+            <strong dir="ltr">{{ ticket.cost }} {{ shop.currency }}</strong>
+        </div>
+        <hr>
+        <div class="notes">
+            <strong>{{ receipt.terms_title }}:</strong> {{ receipt.terms_body }}
+        </div>
+        <p style="text-align:center; font-size:13px; margin-top:12px;">{{ receipt.thanks }}</p>
+        <div class="actions">
+            <button type="button" onclick="window.print()">{{ 'Imprimer' if lang == 'fr' else 'طباعة' }}</button>
+        </div>
+    </div>
+</body>
+
+</html>
