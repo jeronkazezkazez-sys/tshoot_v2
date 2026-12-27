@@ -1,0 +1,12 @@
+from pathlib import Path
+from openpyxl import Workbook
+
+path = Path("data/neofiable_accessories_labels.xlsx")
+path.parent.mkdir(parents=True, exist_ok=True)
+
+wb = Workbook()
+ws = wb.active
+ws.title = "Labels"
+ws.append(["sku", "name_ar", "name_fr", "price_fcfa", "qr_value", "copies", "is_sample"])
+ws.append(["AUD-001", "سماعات", "Écouteurs", 2500, "ACC:AUD-001", 1, 0])
+wb.save(path)

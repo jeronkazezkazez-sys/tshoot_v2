@@ -30,12 +30,11 @@ def update_currency():
     shop = current_shop()
     if not shop:
         return redirect(url_for("shop.login"))
-    lang = normalize_lang(session.get("lang"))
     currency = (request.form.get("currency") or "").strip()
     if currency in ("د.ل", "FCFA"):
         shop.currency = currency
         db.session.commit()
-        flash("تم تحديث العملة" if lang == "ar" else "Devise mise à jour", "success")
+        flash("تم تحديث العملة" if normalize_lang(session.get("lang")) == "ar" else "Devise mise à jour", "success")
     return redirect(url_for("shop.dashboard"))
 
 
@@ -91,9 +90,6 @@ def dashboard():
     if not shop:
         return redirect(url_for("shop.login"))
 
-    lang = normalize_lang(request.args.get("lang") or session.get("lang", "ar"))
-    is_fr = lang == "fr"
-
     tickets = (
         RepairTicket.query.filter_by(shop_id=shop.id, is_active=True)
         .order_by(RepairTicket.created_at.desc())
@@ -104,14 +100,7 @@ def dashboard():
         or shop.is_trial_active()
         or (shop.subscription_end_date and datetime.utcnow() <= shop.subscription_end_date)
     )
-    return render_template(
-        "shop_dashboard.html",
-        shop=shop,
-        tickets=tickets,
-        subscription_active=sub_active,
-        lang=lang,
-        is_fr=is_fr,
-    )
+    return render_template("shop_dashboard.html", shop=shop, tickets=tickets, subscription_active=sub_active)
 
 
 @shop_bp.route("/add-ticket", methods=["POST"])
@@ -166,7 +155,6 @@ def print_ticket(ticket_id):
         shop=shop,
         ticket=ticket,
         lang=lang,
-        is_fr=(lang == "fr"),
         receipt=receipt,
         status_label=status_label,
     )
