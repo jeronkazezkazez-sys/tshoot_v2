@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+{% set is_fr = (lang == 'fr') if lang is defined else (is_fr if is_fr is defined else false) %}
 <html lang="{{ 'fr' if is_fr else 'ar' }}" dir="{{ 'ltr' if is_fr else 'rtl' }}">
 
 <head>

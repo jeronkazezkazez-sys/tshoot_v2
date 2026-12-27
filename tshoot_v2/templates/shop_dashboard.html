@@ -1,5 +1,15 @@
 <!DOCTYPE html>
-<html lang="{{ 'fr' if is_fr else 'ar' }}" dir="{{ 'ltr' if is_fr else 'rtl' }}">
+{% set is_fr = (lang == 'fr') if lang is defined else (is_fr if is_fr is defined else false) %}
+{% set current_lang = 'fr' if is_fr else 'ar' %}
+{% set status_map = {
+'pending': ('En attente' if is_fr else 'قيد الفحص'),
+'in_progress': ('En réparation' if is_fr else 'قيد الصيانة'),
+'waiting_parts': ('En attente de pièce' if is_fr else 'بانتظار قطعة'),
+'ready': ('Prêt' if is_fr else 'تم الإصلاح'),
+'delivered': ('Livré' if is_fr else 'تم الاستلام'),
+'cancelled': ('Annulée' if is_fr else 'ملغاة')
+} %}
+<html lang="{{ current_lang }}" dir="{{ 'ltr' if is_fr else 'rtl' }}">
 
 <head>
     <meta charset="UTF-8">
@@ -18,7 +28,7 @@
                     class="btn btn-sm {{ 'btn-light' if not is_fr else 'btn-outline-light' }}">AR</a>
                 <a href="{{ url_for('shop.set_lang', lang='fr', next=request.path) }}"
                     class="btn btn-sm {{ 'btn-light' if is_fr else 'btn-outline-light' }}">FR</a>
-                <a href="{{ url_for('labels.print_accessory_labels', lang=lang) }}"
+                <a href="{{ url_for('labels.print_accessory_labels', lang=current_lang) }}"
                     class="btn btn-warning btn-sm text-dark fw-bold">
                     🏷️ {{ 'Étiquettes' if is_fr else 'طباعة الملصقات' }}
                 </a>
@@ -145,9 +155,10 @@
                             <td>{{ ticket.device_model }}</td>
                             <td>{{ ticket.issue_description }}</td>
                             <td dir="ltr">{{ ticket.cost }} {{ shop.currency or 'د.ل' }}</td>
-                            <td><span class="badge bg-secondary">{{ ticket.status }}</span></td>
+                            <td><span class="badge bg-secondary">{{ status_map.get(ticket.status, ticket.status)
+                                    }}</span></td>
                             <td>
-                                <a href="{{ url_for('shop.print_ticket', ticket_id=ticket.id, lang=lang) }}"
+                                <a href="{{ url_for('shop.print_ticket', ticket_id=ticket.id, lang=current_lang) }}"
                                     target="_blank" class="btn btn-outline-dark btn-sm">
                                     🖨️ {{ 'Reçu' if is_fr else 'إيصال' }}
                                 </a>

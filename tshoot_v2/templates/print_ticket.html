@@ -4,8 +4,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ 'Reçu de dépôt réparation #' ~ ticket.id if lang == 'fr' else 'إيصال استلام صيانة #' ~ ticket.id }}
-    </title>
+    <title>{{ (receipt.title if receipt and receipt.title else ('Reçu de dépôt réparation' if lang == 'fr' else 'إيصال
+        استلام صيانة')) }} #{{ ticket.id }}</title>
     <style>
         @page {
             size: 80mm auto;
@@ -95,6 +95,11 @@
             width: 100%;
             border-collapse: collapse;
             font-size: 8.5pt;
+        }
+
+        .receipt-table tr {
+            break-inside: avoid;
+            page-break-inside: avoid;
         }
 
         .receipt-table th,
@@ -193,16 +198,19 @@
     </div>
 
     <div class="receipt-80mm">
-        <div class="brand">NEOFIABLE</div>
+        <div class="brand">{{ shop.shop_name or 'NEOFIABLE' }}</div>
         <div class="shop-sub">
             {{ 'Réparation & accessoires mobiles' if lang == 'fr' else 'خدمات صيانة وإصلاح الهواتف النقالة' }}
         </div>
+        {% set shop_phone = shop.phone or '91697671' %}
         <div class="shop-sub" dir="ltr">
-            {{ 'Tél atelier: 91697671' if lang == 'fr' else 'هاتف المحل: 91697671' }}
+            {{ ((receipt.phone_shop if receipt and receipt.phone_shop else ('Tél atelier' if lang == 'fr' else 'هاتف
+            المحل')) ~ ': ' ~ shop_phone) }}
         </div>
 
         <div class="sub-title">
-            {{ 'Reçu de dépôt réparation #' ~ ticket.id if lang == 'fr' else 'إيصال استلام صيانة #' ~ ticket.id }}
+            {{ (receipt.title if receipt and receipt.title else ('Reçu de dépôt réparation' if lang == 'fr' else 'إيصال
+            استلام صيانة')) }} #{{ ticket.id }}
         </div>
         <div class="meta" dir="ltr">
             {{ (ticket.created_at|string)[:16] if ticket.created_at else '' }}
@@ -212,31 +220,38 @@
 
         <table class="receipt-table">
             <tr>
-                <th>{{ 'Client' if lang == 'fr' else 'اسم العميل' }}</th>
+                <th>{{ receipt.customer_name if receipt and receipt.customer_name else ('Client' if lang == 'fr' else
+                    'اسم العميل') }}</th>
                 <td>{{ ticket.customer_name or '-' }}</td>
             </tr>
             <tr>
-                <th>{{ 'Téléphone' if lang == 'fr' else 'رقم هاتف العميل' }}</th>
-                <td dir="ltr">{{ ticket.phone or '-' }}</td>
+                <th>{{ receipt.customer_phone if receipt and receipt.customer_phone else ('Téléphone' if lang == 'fr'
+                    else 'رقم هاتف العميل') }}</th>
+                <td dir="ltr">{{ ticket.customer_phone or '-' }}</td>
             </tr>
             <tr>
-                <th>{{ 'Appareil' if lang == 'fr' else 'موديل الجهاز' }}</th>
-                <td>{{ ticket.device or '-' }}</td>
+                <th>{{ receipt.device_model if receipt and receipt.device_model else ('Appareil' if lang == 'fr' else
+                    'موديل الجهاز') }}</th>
+                <td>{{ ticket.device_model or '-' }}</td>
             </tr>
             <tr>
-                <th>{{ 'Panne' if lang == 'fr' else 'العطل / العيب المذكور' }}</th>
-                <td>{{ ticket.issue or '-' }}</td>
+                <th>{{ receipt.issue if receipt and receipt.issue else ('Panne' if lang == 'fr' else 'العطل / العيب
+                    المذكور') }}</th>
+                <td>{{ ticket.issue_description or '-' }}</td>
             </tr>
             <tr>
-                <th>{{ 'Statut' if lang == 'fr' else 'حالة الصيانة الحالية' }}</th>
-                <td>{{ ticket.status or ('En cours' if lang == 'fr' else 'قيد الفحص') }}</td>
+                <th>{{ receipt.status if receipt and receipt.status else ('Statut' if lang == 'fr' else 'حالة الصيانة
+                    الحالية') }}</th>
+                <td>{{ status_label or ticket.status or ('En cours' if lang == 'fr' else 'قيد الفحص') }}</td>
             </tr>
             <tr>
-                <th>{{ 'Coût estimé' if lang == 'fr' else 'التكلفة التقديرية' }}</th>
+                <th>{{ receipt.est_cost if receipt and receipt.est_cost else ('Coût estimé' if lang == 'fr' else
+                    'التكلفة التقديرية') }}</th>
                 <td>
                     <span class="money" dir="ltr">
-                        {% set cost_val = (ticket.estimated_cost or 0)|float %}
-                        {{ cost_val|int if cost_val == (cost_val|int) else cost_val }} FCFA
+                        {% set cost_val = (ticket.cost or 0)|float %}
+                        {% set curr = shop.currency or 'د.ل' %}
+                        {{ cost_val|int if cost_val == (cost_val|int) else cost_val }} {{ curr }}
                     </span>
                 </td>
             </tr>
@@ -251,12 +266,18 @@
         <div class="divider"></div>
 
         <div class="terms">
+            {% if receipt and (receipt.terms_title or receipt.terms_body) %}
+            {% if receipt.terms_title %}<strong>{{ receipt.terms_title }}:</strong>{% endif %}
+            {{ receipt.terms_body or '' }}
+            {% else %}
             {{ 'Conditions: Appareil remis sur présentation du reçu ; nous ne sommes pas responsables des appareils non
-            réclamés après 30 jours.' if lang == 'fr' else
-            'الشروط: يُسلَّم الجهاز عند إبراز الإيصال؛ المحل غير مسؤول عن الأجهزة غير المستلمة لأكثر من 30 يوماً.' }}
+            réclamés après 30 jours.' if lang == 'fr' else 'الشروط: يُسلَّم الجهاز عند إبراز الإيصال؛ المحل غير مسؤول عن
+            الأجهزة غير المستلمة لأكثر من 30 يوماً.' }}
+            {% endif %}
         </div>
         <div class="thanks">
-            {{ 'Merci pour votre confiance !' if lang == 'fr' else 'شكراً لثقتكم بنا!' }}
+            {{ (receipt.thanks if receipt and receipt.thanks else ('Merci pour votre confiance !' if lang == 'fr' else
+            'شكراً لثقتكم بنا!')) }}
         </div>
     </div>
 </body>

@@ -82,14 +82,6 @@
             padding: 4px 2px;
         }
 
-        .form-error {
-            color: #b91c1c;
-            font-size: 12px;
-            font-weight: 700;
-            margin-top: 8px;
-            display: none;
-        }
-
         .grid {
             display: flex;
             flex-wrap: wrap;
@@ -103,7 +95,7 @@
             height: 30mm;
             background: #fff;
             border: 1px solid #222;
-            padding: 1.4mm 1.8mm;
+            padding: 1.6mm 2mm;
             box-sizing: border-box;
             display: flex;
             flex-direction: column;
@@ -114,11 +106,11 @@
         }
 
         .brand-header {
-            font-size: 6.4pt;
+            font-size: 6.2pt;
             font-weight: 900;
             letter-spacing: 0.9px;
             text-transform: uppercase;
-            border-bottom: 0.55pt solid #111;
+            border-bottom: 0.45pt solid #111;
             padding-bottom: 0.7mm;
             line-height: 1.1;
             display: flex;
@@ -217,9 +209,12 @@
         }
 
         @media print {
+
+            html,
             body {
                 background: #fff;
                 padding: 0;
+                margin: 0;
             }
 
             .toolbar,
@@ -235,13 +230,15 @@
 
             .label-card {
                 border: none;
-                margin: 0;
                 width: 40mm;
                 height: 30mm;
+                margin: 0;
+                break-after: page;
                 page-break-after: always;
             }
 
             .label-card:last-child {
+                break-after: auto;
                 page-break-after: auto;
             }
         }
@@ -259,46 +256,34 @@
         <button type="button" class="btn-primary" onclick="toggleEditor()">
             {{ 'Modifier / Ajouter' if lang == 'fr' else 'تعديل / إضافة' }}
         </button>
-        <button type="button" onclick="printValidLabels()">{{ 'Imprimer' if lang == 'fr' else 'طباعة' }}</button>
+        <button type="button" onclick="printLabels()">{{ 'Imprimer' if lang == 'fr' else 'طباعة' }}</button>
         <a href="{{ url_for('shop.dashboard') }}">{{ 'Retour' if lang == 'fr' else 'العودة للوحة' }}</a>
     </form>
 
     <div id="editorPanel" class="editor-panel">
         <strong>{{ 'Modifier ou ajouter un article (Excel)' if lang == 'fr' else 'تعديل أو إضافة صنف في ملف Excel'
             }}</strong>
-        <form id="labelSaveForm" method="POST" action="/accessories/labels/save" class="editor-grid"
-            onsubmit="return validateLabelForm(event)">
+        <form method="POST" action="{{ url_for('labels.save_accessory_label') }}" class="editor-grid">
             <input type="hidden" name="lang" value="{{ lang }}">
             <input type="text" id="f_sku" name="sku" required placeholder="SKU (ex: AUD-001)">
             <input type="text" id="f_name_ar" name="name_ar" placeholder="الاسم بالعربية (اختياري)">
             <input type="text" id="f_name_fr" name="name_fr" required placeholder="Nom (ex: Écouteurs)">
-            <input type="number" id="f_price" name="price_fcfa" min="1" step="1" required placeholder="السعر FCFA">
+            <input type="number" id="f_price" name="price_fcfa" min="0" step="1" required placeholder="السعر FCFA">
             <input type="text" id="f_qr" name="qr_value" placeholder="QR Value (اختياري)">
             <input type="number" id="f_copies" name="copies" min="1" value="1" placeholder="النسخ">
             <label class="sample-check">
-                <input type="checkbox" id="f_sample" name="is_sample" value="1" onchange="syncPriceRequirement()">
+                <input type="checkbox" id="f_sample" name="is_sample" value="1" onchange="syncSamplePrice()">
                 <span>{{ 'Échantillon (0 FCFA)' if lang == 'fr' else 'عينة مجانية (0 FCFA)' }}</span>
             </label>
             <button type="submit" class="btn-success">
                 {{ 'Enregistrer' if lang == 'fr' else 'حفظ التعديل' }}
             </button>
         </form>
-        <div id="formError" class="form-error"></div>
     </div>
 
-    {% set valid_labels = [] %}
     {% if labels %}
-    {% for item in labels %}
-    {% set price_val = (item.price_fcfa or 0)|float %}
-    {% if price_val > 0 or item.is_sample %}
-    {% set _ = valid_labels.append(item) %}
-    {% endif %}
-    {% endfor %}
-    {% endif %}
-
-    {% if valid_labels %}
     <div class="grid">
-        {% for item in valid_labels %}
+        {% for item in labels %}
         <div class="label-card">
             <div class="brand-header">
                 <span>NEOFIABLE</span>
@@ -313,7 +298,9 @@
                 <div class="info-col">
                     <div>
                         <div class="price-line">{{ item.price_fcfa }} FCFA</div>
-                        <div class="item-name">{{ item.name_fr or item.name_ar }}</div>
+                        <div class="item-name" dir="{{ 'ltr' if lang == 'fr' else 'rtl' }}">
+                            {{ (item.name_fr or item.name_ar) if lang == 'fr' else (item.name_ar or item.name_fr) }}
+                        </div>
                     </div>
                     <div class="sku-line">{{ item.sku }}</div>
                 </div>
@@ -327,25 +314,22 @@
     </div>
     {% else %}
     <p style="text-align:center; color:#666;">
-        {{ 'Aucune étiquette valide (prix > 0 FCFA requis ou vérifiez data/neofiable_accessories_labels.xlsx).' if lang
-        == 'fr' else 'لا توجد ملصقات صالحة؛ تأكد من أن السعر أكبر من 0 FCFA أو من وجود ملف
-        data/neofiable_accessories_labels.xlsx.' }}
+        {{ 'Aucune étiquette trouvée (vérifiez data/neofiable_accessories_labels.xlsx).' if lang == 'fr' else 'لا توجد
+        ملصقات؛ تأكد من وجود ملف data/neofiable_accessories_labels.xlsx.' }}
     </p>
     {% endif %}
 
     <script src="{{ url_for('static', filename='js/qrcode.min.js') }}" onerror="loadQrFallback()"></script>
     <script>
-        const LANG = "{{ lang }}";
-        let qrFallbackStarted = false;
+        let qrFallbackLoaded = false;
 
         function loadQrFallback() {
-            if (qrFallbackStarted || window.QRCode) return;
-            qrFallbackStarted = true;
-            const script = document.createElement("script");
-            script.src = "https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js";
-            script.onload = () => renderAllQRs(true);
-            script.onerror = () => renderAllQRs(true);
-            document.head.appendChild(script);
+            if (qrFallbackLoaded || window.QRCode) return;
+            qrFallbackLoaded = true;
+            const s = document.createElement("script");
+            s.src = "https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js";
+            s.onload = () => renderQRs(true);
+            document.head.appendChild(s);
         }
 
         function toggleEditor(forceOpen) {
@@ -357,40 +341,10 @@
             }
         }
 
-        function syncPriceRequirement() {
-            const isSample = document.getElementById("f_sample").checked;
+        function syncSamplePrice() {
+            const checked = document.getElementById("f_sample").checked;
             const priceInput = document.getElementById("f_price");
-            priceInput.min = isSample ? "0" : "1";
-            if (!isSample && Number(priceInput.value) <= 0) {
-                priceInput.value = "";
-            }
-        }
-
-        function validateLabelForm(event) {
-            const sku = document.getElementById("f_sku").value.trim();
-            const nameFr = document.getElementById("f_name_fr").value.trim();
-            const price = Number(document.getElementById("f_price").value);
-            const isSample = document.getElementById("f_sample").checked;
-            const errorBox = document.getElementById("formError");
-
-            if (!sku || !nameFr) {
-                event.preventDefault();
-                errorBox.textContent = LANG === "fr" ? "SKU et nom requis." : "رمز SKU واسم الصنف مطلوبان.";
-                errorBox.style.display = "block";
-                return false;
-            }
-
-            if (!isSample && (!Number.isFinite(price) || price <= 0)) {
-                event.preventDefault();
-                errorBox.textContent = LANG === "fr"
-                    ? "Le prix doit être supérieur à 0 FCFA (ou cocher échantillon)."
-                    : "يجب أن يكون السعر أكبر من 0 FCFA (أو فعّل خيار عينة مجانية).";
-                errorBox.style.display = "block";
-                return false;
-            }
-
-            errorBox.style.display = "none";
-            return true;
+            if (checked) priceInput.value = 0;
         }
 
         function fillEditorFromBtn(btn) {
@@ -399,79 +353,58 @@
             document.getElementById("f_name_ar").value = btn.dataset.nameAr || "";
             document.getElementById("f_name_fr").value = btn.dataset.nameFr || "";
             document.getElementById("f_sample").checked = isSample;
-            syncPriceRequirement();
-            document.getElementById("f_price").value = btn.dataset.price || (isSample ? 0 : "");
+            document.getElementById("f_price").value = btn.dataset.price || 0;
             document.getElementById("f_qr").value = btn.dataset.qr || "";
             document.getElementById("f_copies").value = 1;
-            document.getElementById("formError").style.display = "none";
             toggleEditor(true);
             document.getElementById("editorPanel").scrollIntoView({ behavior: "smooth" });
         }
 
-        function printValidLabels() {
-            const cards = document.querySelectorAll(".label-card");
-            if (!cards.length) {
-                alert(LANG === "fr" ? "Aucune étiquette valide à imprimer." : "لا توجد ملصقات صالحة للطباعة.");
-                return;
-            }
-            renderAllQRs(true);
-            setTimeout(() => window.print(), 120);
-        }
-
-        function buildQrIntoBox(box, text) {
-            box.innerHTML = "";
-            if (window.QRCode) {
-                const temp = document.createElement("div");
-                new QRCode(temp, {
-                    text: text,
-                    width: 160,
-                    height: 160,
-                    colorDark: "#000000",
-                    colorLight: "#ffffff",
-                    correctLevel: QRCode.CorrectLevel.M
-                });
-
-                const img = temp.querySelector("img");
-                const canvas = temp.querySelector("canvas");
-                const src = (img && img.src) ? img.src : (canvas ? canvas.toDataURL("image/png") : "");
-
-                if (src) {
-                    const out = document.createElement("img");
-                    out.src = src;
-                    out.alt = text;
-                    out.style.width = "100%";
-                    out.style.height = "100%";
-                    out.style.imageRendering = "pixelated";
-                    out.style.display = "block";
-                    box.appendChild(out);
-                    box.dataset.rendered = "1";
-                    return;
-                }
-            }
-
-            const fallback = document.createElement("div");
-            fallback.style.cssText = "width:100%;height:100%;border:1.2px solid #000;display:flex;align-items:center;justify-content:center;font-size:5.5pt;font-weight:900;text-align:center;padding:1px;box-sizing:border-box;word-break:break-all;";
-            fallback.textContent = text;
-            box.appendChild(fallback);
-            box.dataset.rendered = "0";
-        }
-
-        function renderAllQRs(force = false) {
-            if (!window.QRCode) loadQrFallback();
+        function renderQRs(force = false) {
             document.querySelectorAll(".qr-box").forEach((box) => {
                 const text = (box.dataset.qr || "").trim();
                 if (!text) return;
-                if (!force && box.dataset.rendered === "1" && box.querySelector("img")) return;
-                buildQrIntoBox(box, text);
+                if (!force && box.dataset.done === "1" && box.querySelector("img")) return;
+                box.innerHTML = "";
+                if (window.QRCode) {
+                    const temp = document.createElement("div");
+                    new QRCode(temp, {
+                        text: text,
+                        width: 160,
+                        height: 160,
+                        colorDark: "#000000",
+                        colorLight: "#ffffff",
+                        correctLevel: QRCode.CorrectLevel.M
+                    });
+                    const img = temp.querySelector("img");
+                    const canvas = temp.querySelector("canvas");
+                    const src = (img && img.src && img.src.startsWith("data:image"))
+                        ? img.src
+                        : (canvas ? canvas.toDataURL("image/png") : "");
+                    if (src) {
+                        const out = document.createElement("img");
+                        out.src = src;
+                        out.alt = text;
+                        box.appendChild(out);
+                        box.dataset.done = "1";
+                        return;
+                    }
+                }
+                box.textContent = "QR";
+                box.dataset.done = "0";
             });
         }
 
-        document.addEventListener("DOMContentLoaded", () => {
-            renderAllQRs(false);
-            setTimeout(() => renderAllQRs(false), 350);
-        });
+        function printLabels() {
+            renderQRs(true);
+            setTimeout(() => window.print(), 100);
+        }
 
-        window.addEventListener("beforeprint", () => renderAllQRs(true));
+        window.addEventListener("load", () => {
+            if (!window.QRCode) loadQrFallback();
+            renderQRs(false);
+        });
+        window.addEventListener("beforeprint", () => renderQRs(true));
     </script>
 </body>
 
